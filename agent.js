@@ -1,163 +1,124 @@
 /**
- * Multi-Agent System Logic for Customer Support
+ * Multi-Agent System Logic for Agriculture Crop Disease Detection
  */
 
 const KNOWLEDGE_BASE = {
-    billing: {
-        keywords: ['payment', 'billing', 'invoice', 'charge', 'refund', 'price', 'subscription', 'cost', 'pay', 'checkout', 'receipt', 'card', 'visa', 'mastercard', 'paypal', 'wallet'],
-        responses: [
-            "I can assist with your billing inquiry. You can manage your payment methods and view past invoices in the 'Billing & Subscription' tab of your profile.",
-            "Regarding refunds: Our policy allows for full refunds within 30 days of purchase if the service hasn't been extensively used. Would you like to start a request?",
-            "If you're seeing an unexpected charge, please check if you have any active trials or automated renewals enabled in your account settings."
-        ]
+    yellow_leaves: {
+        diagnosis: "Nutrient Deficiency (likely Nitrogen or Iron)",
+        treatment: "Apply balanced NPK fertilizer and ensure proper soil pH levels.",
+        action: "Monitor leaf color daily for 10 days after fertilization. Avoid overwatering.",
+        insight: "Chlorosis (yellowing) often indicates a lack of chlorophyll production due to low nutrient uptake or high soil alkalinity."
     },
-    technical: {
-        keywords: ['error', 'bug', 'broken', 'not working', 'slow', 'crash', 'app', 'technical', 'help', 'fix', 'loading', 'api', 'integration', 'connect', 'timeout', 'failed', 'issue', 'glitch'],
-        responses: [
-            "It sounds like a technical glitch. I recommend first clearing your browser's local storage and cookies to see if that resolves the issue.",
-            "To help our engineering team investigate, could you tell me which browser you're using and if there's a specific error message on the screen?",
-            "If the application is unresponsive, please try a hard refresh (Ctrl+F5 or Cmd+Shift+R). If it persists, I can log a ticket for our technical team."
-        ]
+    brown_spots: {
+        diagnosis: "Fungal Infection (Leaf Spot / Blight)",
+        treatment: "Apply organic fungicide (neem oil) or copper-based sprays. Remove infected debris.",
+        action: "Improve air circulation around plants and avoid overhead watering to keep leaves dry.",
+        insight: "Warm, humid conditions promote fungal spore germination on leaf surfaces, leading to necrotic spots."
     },
-    account: {
-        keywords: ['login', 'password', 'account', 'profile', 'email', 'reset', 'sign in', 'access', 'username', 'logout', 'mfa', '2fa', 'security', 'verify', 'credentials', 'signup'],
-        responses: [
-            "For security reasons, password resets must be initiated through the 'Forgot Password' link on the sign-in page. You'll receive a secure link via email.",
-            "You can update your security settings, including enabling Two-Factor Authentication (2FA), in the 'Security' section of your account.",
-            "If you've lost access to your primary email, please provide your account's recovery token or contact our verification department directly."
-        ]
+    wilting: {
+        diagnosis: "Water Stress or Root Rot",
+        treatment: "Check soil moisture. If dry, improve irrigation. If soggy, improve drainage immediately.",
+        action: "Test soil drainage and check roots for mushiness or foul smell. Adjust watering schedule.",
+        insight: "Wilting occurs when the plant loses turgor pressure, either from lack of water or damaged roots unable to absorb it."
     },
-    sales: {
-        keywords: ['buy', 'purchase', 'demo', 'enterprise', 'pricing', 'plan', 'quote', 'custom', 'sales', 'upgrade', 'business', 'partnership', 'consultation'],
-        responses: [
-            "I'd be happy to put you in touch with our Sales team. Are you interested in our Enterprise plan or a custom solution for your business?",
-            "We offer a 15-minute product demo for new business clients. Would you like to see our calendar to book a session?",
-            "Our current pricing plans range from Basic to Pro. You can find a detailed comparison on our 'Pricing' page. Shall I take you there?"
-        ]
+    white_powder: {
+        diagnosis: "Powdery Mildew",
+        treatment: "Spray a mixture of milk and water (1:9) or use a sulfur-based fungicide.",
+        action: "Prune heavily affected areas and thin out plants to reduce humidity in the canopy.",
+        insight: "Powdery mildew thrives in moderate temperatures and high humidity, appearing as fungal mycelium on the surface."
     },
-    general: {
-        keywords: ['hello', 'hi', 'hey', 'thanks', 'thank you', 'bye', 'goodbye', 'who are you', 'help', 'options', 'features', 'what can you do'],
-        responses: [
-            "Hello! I am the Nexus AI Assistant. I can help you with Billing, Technical Support, Account Management, or Sales inquiries. How can I assist?",
-            "You're very welcome! Let me know if there's anything else I can clarify for you.",
-            "I'm designed to provide rapid support. You can ask me about resetting passwords, fixing app errors, viewing invoices, or our enterprise pricing."
-        ]
+    dryness: {
+        diagnosis: "Environmental Drought or Heat Stress",
+        treatment: "Increase deep watering frequency and apply a thick layer of organic mulch.",
+        action: "Provide temporary shade during peak sun hours if possible. Check for spider mites.",
+        insight: "Excessive evaporation and low soil moisture cause cells to desiccate, leading to brittle, dry foliage."
     }
 };
 
-class CustomerSupportAgent {
+class AgricultureAgentSystem {
     constructor() {
-        this.memory = [];
-        this.userName = "Valued Customer";
+        this.currentDiagnosis = null;
     }
 
     /**
-     * Classification Agent: Improved with weighted scoring and niche keyword boosts
+     * Input Agent: Validates and processes raw user input
      */
-    classifyIntent(message) {
-        const lowerMsg = message.toLowerCase().replace(/[^\w\s]/g, '');
-        const words = lowerMsg.split(/\s+/);
+    processInput(crop, symptoms) {
+        if (!crop || symptoms.length === 0) {
+            throw new Error("Please select both a crop and at least one symptom.");
+        }
+        return { crop, symptoms };
+    }
+
+    /**
+     * Diagnosis Agent: Rules-based mapping of symptoms to diseases
+     */
+    getDiagnosis(symptoms) {
+        // Priority-based or multi-symptom aggregation
+        // For simplicity, we'll take the primary symptom (first selected) 
+        // but could be expanded to combine logic
+        const primarySymptom = symptoms[0];
+        return KNOWLEDGE_BASE[primarySymptom] || null;
+    }
+
+    /**
+     * Insight Agent: Explains the logic and provides deeper context
+     */
+    generateInsight(diagnosisData) {
+        return diagnosisData.insight;
+    }
+
+    /**
+     * Treatment Agent: Provides specific remedies
+     */
+    getTreatment(diagnosisData) {
+        return diagnosisData.treatment;
+    }
+
+    /**
+     * Action Agent: Suggests operational next steps
+     */
+    getNextSteps(diagnosisData) {
+        return diagnosisData.action;
+    }
+
+    /**
+     * Main Orchestrator: Runs the multi-agent pipeline
+     */
+    async analyze(crop, symptoms) {
+        // Simulate thinking time for "Agent Coordination"
+        await new Promise(resolve => setTimeout(resolve, 1500));
+
+        // 1. Input Agent
+        const data = this.processInput(crop, symptoms);
+
+        // 2. Diagnosis Agent
+        const diagnosisData = this.getDiagnosis(data.symptoms);
+
+        if (!diagnosisData) {
+            return {
+                diagnosis: "Unknown Condition",
+                treatment: "Consult a local agricultural expert.",
+                action: "Isolate the plant to prevent potential spread.",
+                insight: "The combination of symptoms does not match our current rule-based knowledge base."
+            };
+        }
+
+        // Return compiled results from all agents
+        const result = {
+            crop: data.crop,
+            diagnosis: diagnosisData.diagnosis,
+            treatment: this.getTreatment(diagnosisData),
+            action: this.getNextSteps(diagnosisData),
+            insight: this.generateInsight(diagnosisData)
+        };
+
+        // Save to localStorage
+        localStorage.setItem('last_diagnosis', JSON.stringify(result));
         
-        let bestCategory = 'unknown';
-        let highestScore = 0;
-
-        const weights = {
-            enterprise: 5, // Very specific
-            refund: 5,
-            billing: 4,
-            demo: 5,
-            error: 4,
-            password: 5,
-            login: 4,
-            reset: 3
-        };
-
-        for (const [category, data] of Object.entries(KNOWLEDGE_BASE)) {
-            let score = 0;
-            
-            data.keywords.forEach(keyword => {
-                const weight = weights[keyword] || 2;
-                
-                if (words.includes(keyword)) {
-                    score += weight;
-                } else if (lowerMsg.includes(keyword)) {
-                    score += weight * 0.5;
-                }
-            });
-
-            if (score > highestScore) {
-                highestScore = score;
-                bestCategory = category;
-            } else if (score === highestScore && highestScore > 0) {
-                // Tie-breaking: favor more specific categories over 'general'
-                if (category !== 'general') bestCategory = category;
-            }
-        }
-
-        return highestScore >= 2 ? bestCategory : 'unknown';
-    }
-
-    /**
-     * Response Agent: Returns a relevant response based on category
-     */
-    generateResponse(category) {
-        if (category === 'unknown') {
-            return this.escalate();
-        }
-
-        const responses = KNOWLEDGE_BASE[category].responses;
-        const randomIndex = Math.floor(Math.random() * responses.length);
-        return responses[randomIndex];
-    }
-
-    /**
-     * Escalation Agent: Handles fallback logic
-     */
-    escalate() {
-        return "I'm not quite sure I understand your request. I've logged this and am escalating it to a human support representative. They will get back to you shortly. In the meantime, can I help with billing, technical, or account issues?";
-    }
-
-    /**
-     * Memory Agent: Adds message to session history
-     */
-    updateMemory(role, text) {
-        this.memory.push({
-            role,
-            text,
-            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        });
-    }
-
-    /**
-     * Main Process: Orchestrates the agents
-     */
-    async processMessage(userMessage) {
-        // 1. Input Agent (handled by UI)
-        this.updateMemory('user', userMessage);
-
-        // Simulate "thinking" time
-        await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 1000));
-
-        // 2. Classification Agent
-        const category = this.classifyIntent(userMessage);
-
-        // 3. Response Agent (and potentially Escalation Agent)
-        const botResponse = this.generateResponse(category);
-
-        // 4. Memory Agent
-        this.updateMemory('bot', botResponse);
-
-        return {
-            category,
-            text: botResponse,
-            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        };
-    }
-
-    getHistory() {
-        return this.memory;
+        return result;
     }
 }
 
 // Export for use in app.js
-window.SupportAgent = new CustomerSupportAgent();
+window.AgriAgent = new AgricultureAgentSystem();

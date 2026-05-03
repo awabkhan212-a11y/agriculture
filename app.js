@@ -1,94 +1,91 @@
 /**
- * UI Orchestrator for the Customer Support Agent
+ * UI Orchestrator for the Agriculture Disease Detection Agent
  */
 
-const chatMessages = document.getElementById('chat-messages');
-const chatForm = document.getElementById('chat-form');
-const userInput = document.getElementById('user-input');
-const typingIndicator = document.getElementById('typing-indicator');
-const clearChatBtn = document.getElementById('clear-chat');
+const diagnosisForm = document.getElementById('diagnosis-form');
+const cropSelect = document.getElementById('crop-type');
+const resultsSection = document.getElementById('results-section');
+const loadingOverlay = document.getElementById('loading-overlay');
+const resetBtn = document.getElementById('reset-app');
 
-/**
- * Adds a message bubble to the chat container
- */
-function addMessage(text, role, timestamp = null) {
-    const time = timestamp || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const messageDiv = document.createElement('div');
-    messageDiv.classList.add('message');
-    messageDiv.classList.add(role === 'user' ? 'user-message' : 'bot-message');
-    
-    messageDiv.innerHTML = `
-        ${text}
-        <span class="timestamp">${time}</span>
-    `;
-
-    // Insert before typing indicator
-    chatMessages.insertBefore(messageDiv, typingIndicator);
-    
-    // Auto-scroll to bottom
-    scrollToBottom();
-}
-
-/**
- * Scrolls the chat container to the bottom
- */
-function scrollToBottom() {
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-}
-
-/**
- * Shows/Hides the typing indicator
- */
-function setTyping(isTyping) {
-    typingIndicator.style.display = isTyping ? 'flex' : 'none';
-    if (isTyping) scrollToBottom();
-}
+// Result Text Elements
+const diagnosisText = document.getElementById('diagnosis-text');
+const treatmentText = document.getElementById('treatment-text');
+const actionText = document.getElementById('action-text');
+const insightText = document.getElementById('insight-text');
 
 /**
  * Handle form submission
  */
-chatForm.addEventListener('submit', async (e) => {
+diagnosisForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    
-    const message = userInput.value.trim();
-    if (!message) return;
 
-    // 1. Add user message to UI
-    addMessage(message, 'user');
-    userInput.value = '';
+    // 1. Collect Input
+    const selectedCrop = cropSelect.value;
+    const selectedSymptoms = Array.from(document.querySelectorAll('input[name="symptom"]:checked'))
+        .map(cb => cb.value);
 
-    // 2. Show typing indicator
-    setTyping(true);
+    if (selectedSymptoms.length === 0) {
+        alert("Please select at least one symptom.");
+        return;
+    }
+
+    // 2. Show Loading
+    setLoading(true);
 
     try {
-        // 3. Process message through the Agent System
-        const response = await window.SupportAgent.processMessage(message);
+        // 3. Process through Agent System
+        const results = await window.AgriAgent.analyze(selectedCrop, selectedSymptoms);
 
-        // 4. Hide typing indicator
-        setTyping(false);
-
-        // 5. Add bot response to UI
-        addMessage(response.text, 'bot', response.timestamp);
+        // 4. Update UI with results
+        displayResults(results);
 
     } catch (error) {
-        console.error("Agent Error:", error);
-        setTyping(false);
-        addMessage("I'm sorry, I encountered an internal error. Please try again.", 'bot');
+        console.error("Analysis Error:", error);
+        alert("An error occurred during analysis: " + error.message);
+    } finally {
+        setLoading(false);
     }
 });
 
 /**
- * Clear Chat History
+ * Displays the agent results in the cards
  */
-clearChatBtn.addEventListener('click', () => {
-    const messages = chatMessages.querySelectorAll('.message');
-    messages.forEach((msg, index) => {
-        if (index > 0) msg.remove(); // Keep the first welcome message
-    });
-    window.SupportAgent.memory = [];
+function displayResults(data) {
+    diagnosisText.textContent = data.diagnosis;
+    treatmentText.textContent = data.treatment;
+    actionText.textContent = data.action;
+    insightText.textContent = data.insight;
+
+    resultsSection.classList.remove('hidden');
+    resultsSection.scrollIntoView({ behavior: 'smooth' });
+}
+
+/**
+ * Toggle loading overlay
+ */
+function setLoading(isLoading) {
+    loadingOverlay.classList.toggle('hidden', !isLoading);
+}
+
+/**
+ * Reset the application state
+ */
+resetBtn.addEventListener('click', () => {
+    diagnosisForm.reset();
+    resultsSection.classList.add('hidden');
+    localStorage.removeItem('last_diagnosis');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
-// Focus input on load
+/**
+ * Check for previous diagnosis on load
+ */
 window.addEventListener('load', () => {
-    userInput.focus();
+    const saved = localStorage.getItem('last_diagnosis');
+    if (saved) {
+        const data = JSON.parse(saved);
+        // Pre-fill if possible, or just show last result
+        displayResults(data);
+    }
 });
